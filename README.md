@@ -1,109 +1,124 @@
 # Avouch
 
-Avouch writes a trainee's weekly logbook from their real Jira and Confluence work, and the supervisor signs it.
+**A trainee's weekly logbook, written from the work they actually did, and signed by someone who can check it.**
 
-**Install link:** added on submission day, once Sharing is on for the production build.
-**Film:** added on submission day.
+![A real run on a Jira site: the supervisor signs week 12, the verification code matches, then the integrity drill changes one character in week 5 and the same check fails with "This record does not match its signature"](docs/media/avouch-sign-verify.gif)
 
-Built for Codegeist 2026, category Specialized Industries. Runs entirely on Atlassian Forge: no external backend, no outbound calls outside Atlassian.
+Apprentices and industrial trainees keep a weekly logbook that a supervisor signs. Most of them write it from memory, and the supervisor signs a page they can't check. Avouch is an Atlassian Forge app that builds each week from what Jira and Confluence already recorded: one line per issue move, comment, worklog or page edit, each linked to its evidence. The supervisor reads every line beside its evidence and signs. Signing fingerprints the week and chains it to the week before, and anyone holding the printout can check its code on a public page.
 
-## See it work in one minute
+[Watch the 3-minute demo](https://youtu.be/puYKFIuJt0I) · Built for Atlassian Codegeist 2026, Specialized Industries · Runs entirely on Forge
 
-1. Open **Avouch** from the Apps menu in Jira and press **Allow access** the first time.
-2. Press **Load practice term**. You land on signed week 5 of a twelve-week sample placement, printed in the SIWES weekly layout, with the evidence behind every line.
-3. Copy its verification code and open **Verify**, or open the public verification link from the PDF in a signed-out window. It says "This week is on record and unchanged since it was signed."
-4. Go back to **Practice** and press **Build a week from my own activity**. Avouch reads this week's Jira and Confluence history as you and turns each event into one line with its link. If you have no activity this week, it offers to create three practice work items for you and rebuilds from those.
+## Why
 
-`docs/judges.md` has the same path click by click, including scope approval and what happens on a site without Confluence or Rovo.
+- In Germany, an apprentice is admitted to the final exam only if they kept the written training record, the Ausbildungsnachweis ([BBiG § 43 Abs. 1 Nr. 2](https://www.gesetze-im-internet.de/bbig_2005/__43.html)). The trainer signs it.
+- In Nigeria, every SIWES student hands in an ITF logbook signed by their industry-based supervisor.
+- In England, apprentices have to evidence their off-the-job training hours.
 
-## Who does what
+The work these pages describe usually happened in Jira and Confluence, with timestamps. The logbook is still written by hand at the end of the week, or the end of the term, and the person signing it has no way to tell what's real. Avouch writes the week from that record while it's fresh, and keeps the link from every line back to its source.
 
-| | Trainee | Workplace supervisor | Coordinator |
-|---|---|---|---|
+## What happens in a week
+
+1. **Gather.** When the trainee opens the week, Avouch reads their Jira and Confluence history as them, with their own permissions: one JQL search for issues they updated, logged work on or reported, then each issue's changelog, comments and worklogs, and a CQL search for pages they contributed to, with their versions. Week bounds are local midnight in the trainee's time zone.
+2. **Exclude.** Projects, spaces and items the trainee excluded are dropped before anything is stored. An excluded HR ticket never reaches storage, the agent or the supervisor, and a test searches storage for its title to prove it.
+3. **Write.** Each event becomes one line with text built by code ("Moved AV-12 Checkout form validation from In Progress to Done") and a link. Hours come only from worklogs. A day with nothing recorded stays blank, with the reason printed. Leave, sickness, holidays and school days are marked as such and never count as gaps.
+4. **Edit.** The trainee rewords, merges, tags lines to placement objectives and adds offline work, which is labelled Manual. A refresh adds new events and keeps every edit. A reworded line keeps its original text for the supervisor. The Rovo agent can propose rewordings, but a guard rejects any proposal that adds an issue key, link, date or number that isn't in the evidence.
+5. **Submit.** Avouch creates a review work item in Jira, assigned to the supervisor.
+6. **Sign.** The supervisor reads each line beside its evidence. Evidence they can't open in Jira still shows its stored title and time, with "You don't have access to this item in Jira." Signing freezes the week into a record, takes SHA-256 over its canonical JSON, links it to the previous signed week, attaches an A4 PDF in the official form layout to the review item, saves a Confluence page and issues a code like `AV-AVPB-J6W7-FMX4`.
+7. **Verify.** A public page recomputes the fingerprint from storage and walks the chain. It shows the verdict, trainee, week, signer, time and fingerprint, and never the week's lines.
+
+An hourly scheduled trigger nudges trainees on the last working day of the week, reminds supervisors and locks weeks that are late. Coordinators get a cohort view, objectives coverage counted from signed lines only, a CSV export and an end-of-placement report attested against the chain head.
+
+## Checked on a live site
+
+On 22 December 2026, on the Forge demo site `one-atlas-h4j6p.atlassian.net`. Misses stay in the table.
+
+| Check | Result | Detail |
+| --- | --- | --- |
+| Evidence from real activity | 9 lines from 3 work items and 1 page | 3 issues created, 2 moved, 1 comment, 1 worklog of 1.5 h, a page created and edited. Every line had a working link. 5.9 s for Jira, 7.6 s in total. This ran the engine's own parsers against live REST responses with the owner's token, not through the app as a second user |
+| App opens in Jira | Pass | Apps > Avouch, Allow access, Load practice term: 12 weeks for a sample trainee, 11 signed and chained |
+| Sign a week | Pass | Week 12 signed at 19:33 UTC with code `AV-AVPB-J6W7-FMX4`. Verify: "This week is on record and unchanged since it was signed", week 12 of 12, chain intact |
+| Tamper with a signed week | Fails as it should | The integrity drill changed one character in week 5. Code `AV-CE5N-MR42-5W6S`: "This record does not match its signature. Do not accept it.", week 5 of 12, chain broken |
+| Public verification, signed out | Pass | HTTP 200 in 2.7 s on a cold start, HTML and `?format=json` |
+| Hourly sweep | Pass | `sweep: 0 placements, 0 jobs, 367ms` at 16:55:59 UTC, once per installation. Each job claims a marker first, so the second run sends nothing |
+| Supervisor without project access | Unit tests only | Needs a second account on the site |
+| Rovo Chat with the agent | Not run on the site | The agent, its skill and six actions deploy and lint clean |
+| PDF download inside Jira | Not run on the site | Rendering is covered by 9 tests offline |
+| Teamwork Graph supervisor suggestion | Not run | The graph endpoint rejects API tokens, so it can only be called from inside the app |
+
+More detail in [docs/evidence.md](docs/evidence.md).
+
+## Try it
+
+1. Install Avouch on a Jira site with the installation link from the Codegeist submission. Confluence and Rovo are optional.
+2. In Jira, open **Apps > Avouch** and press **Allow access**.
+3. Press **Load practice term**. Open **Review > week 12**, select a line to see its evidence, and press **Sign week**.
+4. Paste the code into **Verify**. Then run **Settings > Run integrity drill** and check the code it shows.
+5. **Practice > Build a week from my own activity** builds this week from your own Jira and Confluence history.
+
+[docs/judges.md](docs/judges.md) has every step, including sites without Confluence or Rovo.
+
+## How Forge is used
+
+| Capability | What Avouch does with it | Where |
+| --- | --- | --- |
+| Custom UI pages | The app, under Apps in Jira and Confluence: `jira:globalPage`, `confluence:globalPage` and `global:fullPage`, one React build with client-side routes | [`manifest.yml`](manifest.yml), [`src/frontend/app.tsx`](src/frontend/app.tsx) |
+| Resolvers | 56 typed resolvers. The caller always comes from Forge context, and access is checked against the stored placement, never a role sent by the browser | [`src/resolvers/index.ts`](src/resolvers/index.ts), [`src/resolvers/context.ts`](src/resolvers/context.ts) |
+| Jira REST as the user | The week's JQL, changelogs, comments and worklogs | [`src/integrations/jira.ts`](src/integrations/jira.ts), [`src/core/parse.ts`](src/core/parse.ts) |
+| Jira REST as the app | Placement and review work items, assignment, the signed PDF as an attachment, a comment with the code, the move to Done | [`src/resolvers/review.ts`](src/resolvers/review.ts) |
+| Confluence | CQL `contributor = currentUser()` and page versions as evidence, and one page per signed week | [`src/integrations/confluence.ts`](src/integrations/confluence.ts) |
+| `jira:issuePanel` | On each review work item: the week, its status, its summary and the verification code once signed | [`src/frontend/issue-panel.tsx`](src/frontend/issue-panel.tsx) |
+| `rovo:agent`, `rovo:skill`, six `action`s | The logbook assistant drafts the week, finds missing days, proposes rewordings and answers supervisors from submitted weeks. It never submits, signs, excludes or deletes | [`src/actions/index.ts`](src/actions/index.ts), [`skills/logbook-week/SKILL.md`](skills/logbook-week/SKILL.md), [`src/core/guard.ts`](src/core/guard.ts) |
+| Forge KVS custom entities | 12 entities with indexes for placements, weeks, objectives, proposals, reports and markers. `FAIL_IF_EXISTS` writes make sweep jobs and practice loads idempotent | [`src/storage/repos.ts`](src/storage/repos.ts) |
+| `scheduledTrigger` | The hourly sweep: end-of-week nudge, signature reminders, lock and close | [`src/triggers/sweep.ts`](src/triggers/sweep.ts), [`src/core/sweep.ts`](src/core/sweep.ts) |
+| `webtrigger` | The public verification page, rate limited to 30 checks a minute per caller | [`src/triggers/verify.ts`](src/triggers/verify.ts), [`src/resolvers/verify.ts`](src/resolvers/verify.ts) |
+| Teamwork Graph | Suggests the supervisor from the trainee's Atlassian Team. A missing grant returns no suggestion | [`src/integrations/graph.ts`](src/integrations/graph.ts) |
+
+`NeedsAuthenticationError` and other Forge platform errors are always rethrown, so the Allow access prompt can appear ([`mustPropagate`](src/resolvers/context.ts)).
+
+## Who can do what
+
+|  | Trainee | Workplace supervisor | Coordinator |
+| --- | --- | --- | --- |
 | See raw evidence, exclude items | own only | no | no |
 | Edit and submit a week | own | no | no |
-| Read a submitted week with its evidence | own | their trainees | read-only, cohort |
+| Read a submitted week with its evidence | own | their trainees | cohort, read-only |
 | Sign, return, reopen a closed week | no | their trainees | no |
 | Visit record and assessment | no | no | cohort |
-| Define objectives, edit templates | no | yes | yes |
+| Objectives and templates | no | yes | yes |
 | Cohort view and export | no | their trainees | cohort |
 
-Every resolver checks the stored placement against the caller's `accountId` from Forge context. Nothing is authorised from a field the browser sends.
+A trainee can't be their own supervisor, and a supervisor can't open a week the trainee hasn't submitted.
 
-- **Trainee.** Opens the week, finds it already assembled from what Jira and Confluence recorded. Removes what they don't want shown, adds offline work marked Manual, marks leave, sick, holiday or school days, tags lines to the placement's objectives, and submits. A day with no evidence stays blank with its reason. The Rovo agent can suggest rewordings, which arrive as proposals to accept or reject. The original text and evidence stay attached.
-- **Supervisor.** Gets a review work item in Jira and an inbox in Avouch. Reads each line beside its evidence, sees a summary ("22 lines. 18 from evidence, 4 manual. 31.5 hours from worklogs. Wednesday blank: no recorded activity."), then signs or returns it with a comment. A supervisor doesn't need access to the trainee's Jira project. Evidence they can't open still shows its stored title and time, with "You don't have access to this item in Jira." Signing fingerprints the week, chains it to the one before, attaches the PDF to the review item and saves a Confluence page.
-- **Coordinator.** Sees the whole cohort: weeks signed, late, missing, evidence density, hours, objectives evidenced. Adds visit records and exports a CSV with verification codes and one combined PDF per trainee.
+## What a signature proves
 
-## Where each judging criterion shows
+On signing, Avouch freezes the week's days and lines into a record, hashes its canonical JSON (sorted keys, UTC times) with SHA-256, and stores the fingerprint with the placement's previous chain head. The code is the first 60 bits in Crockford base32. Verification recomputes the fingerprint from what's stored and walks the chain back to the start. An amendment opens version 2 while version 1 stays on record, and the verify page reports version 1 as superseded.
 
-| Criterion | Where to look |
-|---|---|
-| Technological implementation | The week built from your own activity. Jira changelog, comments and worklogs, Confluence page versions, a Rovo agent with a skill and six actions, an hourly scheduled trigger, a public web trigger, custom entity storage, and a tested fingerprint chain |
-| Design | Week editor, sign screen and the printed page. Every screen has loading, empty, error and success states. The editor and sign screen work at 375 px for supervisors signing on a phone |
-| Potential impact | `docs/evidence.md`, the three real forms in `templates/`, the duty below |
-| Innovation | A supervisor signs a page built from evidence. Blank days stay blank. Anyone holding the printout can check it with a code |
-| Presentation | The film: one trainee, one Friday, end to end |
+A match proves that an Atlassian account holding the supervisor role on this site signed exactly this content at this time, that it hasn't changed since, and that no earlier signed week was altered, added or removed. It doesn't prove that manual lines are true or who was at the keyboard.
 
-### The duty
+## Forms
 
-German apprentices must keep a signed Ausbildungsnachweis to be admitted to the final exam (BBiG § 43 Abs. 1 Nr. 2). Nigerian SIWES students submit an ITF logbook signed by an industry-based supervisor. UK apprentices must evidence off-the-job training hours. Trainees say "Most students leave it till the last week and forget the details", and off-the-job hours are "difficult to calculate and prove retrospectively". Avouch writes the week while it is fresh, from the record the workplace already keeps.
+[`templates/`](templates) holds three built-in forms: the IHK Ausbildungsnachweis (Anlage 3b, label for label), the ITF SIWES weekly logbook and a UK off-the-job hours log. Supervisors and coordinators duplicate one and change labels, sections and bindings without code. A signed week keeps the template version it was signed on.
 
-## Forge modules
+## Repository
 
-| Module | Key | What it does |
-|---|---|---|
-| `global:fullPage` | `avouch-page` | The whole app, one Custom UI page with client-side routes |
-| `jira:issuePanel` | `avouch-review-panel` | On each review work item: week status, the summary strip, verification code |
-| `rovo:agent` | `avouch-assistant` | "Avouch logbook assistant" with five conversation starters |
-| `rovo:skill` | `logbook-week` | The writing procedure in `skills/logbook-week/SKILL.md` |
-| `action` x6 | `get-week-evidence`, `get-week-lines`, `find-missing`, `propose-lines`, `get-trainee-day`, `list-unlogged` | Every action reads the caller from Forge context. None of them signs, submits, excludes or deletes |
-| `scheduledTrigger` | `hourly-sweep` | Friday nudge, signature reminders, locking and closing weeks. Each job claims a marker with `FAIL_IF_EXISTS`, so duplicate runs do nothing |
-| `webtrigger` | `verify-page` | The public verification page, HTML or `?format=json`, rate limited |
+| Path | Purpose |
+| --- | --- |
+| `src/core` | Pure logic: dates and time zones, evidence parsing, reconcile, day status, the reword guard, hashing and the chain, sign-off states, the sweep plan, print layout, practice data |
+| `src/resolvers` | Forge resolvers for weeks, review, placements, cohort, reports, templates and verification |
+| `src/actions` | The six Rovo actions |
+| `src/integrations` | Jira, Confluence and Teamwork Graph calls |
+| `src/storage` | Typed repositories over Forge KVS custom entities |
+| `src/triggers` | The hourly sweep and the public verification page |
+| `src/pdf` | A4 rendering with pdf-lib |
+| `src/frontend` | The Custom UI app (React and Vite) and the issue panel |
+| `src/shared` | The typed resolver contract shared by the backend and the UI |
+| `templates` | The three built-in forms |
+| `skills/logbook-week` | The Rovo skill |
+| `tests` | 70 Vitest tests, including end-to-end resolver flows on in-memory storage |
 
-## Scopes
+## Develop
 
-| Scope | Why |
-|---|---|
-| `storage:app` | Placements, weeks, objectives, proposals and markers in the custom entity store |
-| `read:jira-work` | Search the trainee's week and read changelogs, comments and worklogs |
-| `write:jira-work` | Create review and placement work items, comment, assign, attach the signed PDF, move to done, create practice items |
-| `read:jira-user` | The viewer's time zone, display names, the supervisor picker |
-| `search:confluence` | Find pages the trainee contributed to with CQL |
-| `read:page:confluence` | Read page versions |
-| `read:space:confluence` | Space picker and space lookup for signed pages |
-| `write:page:confluence` | Save each signed week as a page |
-| `read:confluence-content.summary` | Space keys in search results |
-| `read:graph:user:atlassian`, `read:graph:team:atlassian` | Suggest the supervisor from the trainee's Atlassian Team. A missing grant just returns no suggestion |
-
-Rovo and Teamwork Graph calls run as the user. Evidence is only ever read as the trainee, in the trainee's session. The hourly sweep never reads work activity.
-
-## How it works
-
-### Evidence engine (`src/core`)
-
-- `gather` runs one JQL search, `issuekey in updatedBy(...)` plus worklog-author and reporter clauses, then reads each hit's changelog, comments and worklogs, and finds Confluence pages with `contributor = currentUser()` and reads their versions. The week's bounds are local midnight in the placement's time zone, so a trainee in Lagos on a site set to UTC gets the right days.
-- Each event has a stable id from source, object and event, so a refresh never duplicates.
-- `applyExclusions` drops excluded projects, spaces, items and single events before any text is stored. Excluded events are never written to the week, never sent to the agent and never shown to anyone else.
-- `toLines` makes one line per event with text built by code: "Moved AV-12 Checkout form validation from In Progress to Done". Hours come only from worklogs.
-- `reconcile` merges a refresh into an edited week: new events become lines, edits are kept, vanished events are flagged.
-- `dayStatus` gives each day Worked, Blank with a reason, Leave, Sick, Public holiday, School day or Rest day. Off days never count as gaps.
-- The reword guard rejects any proposal with a work item key, link, number or date that isn't in the line's evidence, and anything over 280 characters.
-
-### Sign-off chain
-
-On signing, Avouch freezes the week's days and lines into a `SignedRecord`, takes SHA-256 over its canonical JSON (sorted keys, UTC times), and stores the fingerprint with the previous signature's fingerprint as `prevHash`. The verification code is the first 60 bits in Crockford base32, `AV-XXXX-XXXX-XXXX`. Verification recomputes the fingerprint from stored content and walks the chain to the placement's head. Changing one character anywhere breaks it, and the tests prove that. An amendment opens version 2 as a draft while version 1 stays on record, and the verification page reports version 1 as superseded.
-
-What a match proves: an Atlassian account holding the supervisor role on this site signed exactly this content at this time, the content is unchanged since, and no earlier signed week was altered, added or removed.
-
-### Forms as data
-
-`templates/` holds three built-in forms: the IHK Ausbildungsnachweis (Anlage 3b, label for label), the ITF SIWES weekly page and an off-the-job hours log. Supervisors and coordinators duplicate one and edit labels, sections and bindings without code. Signed weeks keep the template version they were signed on.
-
-## Evidence
-
-See `docs/evidence.md` and `docs/gate-zero.md`.
-
-## Run the tests
+Requires Node 22 and the [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/).
 
 ```sh
 npm ci
@@ -113,22 +128,22 @@ npm run build:ui
 forge lint
 ```
 
-CI runs the first four on every push. 64 tests cover the engine, the chain, the guard, the sweep, the templates, the PDF, and the resolver flows on in-memory storage.
-
-To deploy your own copy: `forge register`, `npm run build:ui`, `forge deploy`, `forge install`.
-
-## AI tools used
-
-Claude Code wrote the code with the owner, from the owner's PRD.
+CI runs the first four on every push. To run your own copy: `forge register`, `npm run build:ui`, `forge deploy`, then `forge install`.
 
 ## Limits
 
 - Avouch records what the site's history says. Work that left no trace is entered by hand and labelled Manual.
-- A signature is an Atlassian account's action on this site. It is not a qualified electronic signature. A match doesn't prove the work happened as written, that manual lines are true, or who was at the keyboard of the signer's account.
-- An institution supervisor needs an account on the site for the cohort view. Without one they get the PDF and the verification link.
-- Jira doesn't backdate history, so the practice term is labelled sample data.
-- The SIWES and off-the-job labels are marked "not checked" in `templates/` until they are read against a real logbook and a real provider form.
-- Teamwork Graph and `rovo:skill` are Preview features and can change. The graph is used only to suggest a supervisor.
+- A signature is an Atlassian account's action on one site. It isn't a qualified electronic signature.
+- The SIWES and off-the-job labels are marked "not checked" in `templates/` until they're compared with a real logbook and a real provider form.
+- Jira doesn't backdate history, so the practice term is labelled sample data everywhere it appears.
 - Worklogs can be backdated in Jira. A worklog line keeps its created time beside its started time.
-- Coordinators are set per placement. There is no site-wide coordinator role screen.
-- Not yet verified inside a browser on a Forge site: the page render, Rovo Chat with the agent, PDF download from the iframe, the issue panel. Gates 4 and 5 were verified against live site data through REST, not yet through the app as a second user.
+- An institution supervisor needs an account on the site for the cohort view. Without one they get the PDF and the verification link.
+- Coordinators are set per placement. There's no site-wide coordinator screen yet.
+- Teamwork Graph and `rovo:skill` are Preview features and can change.
+- The public verification page is a web trigger, so the app isn't eligible for Runs on Atlassian.
+
+## Built with
+
+TypeScript, Atlassian Forge (Custom UI, resolvers, KVS custom entities, Rovo agent, actions and skill, scheduled and web triggers), React, Vite, pdf-lib and Vitest. Built with Claude Code.
+
+[Privacy](PRIVACY.md) · MIT licensed, see [LICENSE](LICENSE).
