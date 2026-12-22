@@ -6,6 +6,21 @@ modules:
       resource: main
       resolver:
         function: resolver
+  jira:globalPage:
+    - key: avouch-jira-page
+      title: Avouch
+      icon: resource:main;icon.svg
+      resource: main
+      resolver:
+        function: resolver
+  confluence:globalPage:
+    - key: avouch-confluence-page
+      title: Avouch
+      route: avouch
+      icon: resource:main;icon.svg
+      resource: main
+      resolver:
+        function: resolver
   jira:issuePanel:
     - key: avouch-review-panel
       title: Avouch
