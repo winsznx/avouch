@@ -18,6 +18,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:ui
-      - run: npx --yes @forge/cli@16.2.0 lint --non-interactive
+      - name: forge lint
+        if: env.FORGE_API_TOKEN != ''
+        run: npx --yes @forge/cli@16.2.0 lint --non-interactive
         env:
           FORGE_DISABLE_ANALYTICS: "1"
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
