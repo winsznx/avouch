@@ -4,7 +4,7 @@ Takes about five minutes. You need a Jira Cloud site where you can install apps.
 
 ## Install
 
-1. Open the install link from the Devpost page and pick your site.
+1. Open the installation link from the Codegeist submission and pick your site.
 2. Approve the scopes. The README lists each scope with its reason.
 3. In Jira, open the **Apps** menu and choose **Avouch**. The first time, Forge shows **Allow access**. Press it. Avouch reads your Jira and Confluence history as you, with your own permissions, so it needs that consent once per person.
 
@@ -14,7 +14,7 @@ Takes about five minutes. You need a Jira Cloud site where you can install apps.
 2. You land on **signed week 5** in the SIWES weekly layout. Every practice screen shows "Practice data. Sample trainee, sample weeks." and practice evidence shows a "Sample" chip where a link would be.
 3. Switch between **Line by line**, where each line has its evidence, and **As printed**. Press **Download PDF** to get the A4 page with the fingerprint and verification code.
 4. Open **Verify** and paste the code, or open the verification URL from the PDF in a signed-out window. Expected: "This week is on record and unchanged since it was signed." and "week 5 of 12, chain intact".
-5. Open **Settings** for the practice placement and press **Integrity drill**. It changes one character in stored week 5. Check the code again: "This record does not match its signature. Do not accept it." Press **Restore** and it matches again.
+5. Open **Settings** for the practice placement and press **Run integrity drill**. It changes one character in stored week 5. Check the code again: "This record does not match its signature. Do not accept it." Press **Restore** and it matches again.
 6. Open **Review**. Week 12 is waiting. Open it, read a line's evidence, and press **Sign week**.
 7. Week 6 has a blank Wednesday with its reason, and week 9 has a public holiday that counts in no late, missing or density figure. **Objectives** shows which placement objectives have signed evidence.
 
