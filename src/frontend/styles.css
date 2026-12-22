@@ -1281,7 +1281,7 @@ button.strip-cell:hover {
   vertical-align: top;
   text-align: left;
   white-space: pre-line;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .paper-table th {
@@ -1297,6 +1297,10 @@ button.strip-cell:hover {
 
 .paper-cell-manual {
   background: #faf8ff;
+}
+
+.paper-table .paper-cell-long {
+  overflow-wrap: anywhere;
 }
 
 .paper-table tfoot td {

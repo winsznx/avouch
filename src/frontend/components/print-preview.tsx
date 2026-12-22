@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
-import type { PrintModel } from "../../core/print-model";
+import type { PrintCell, PrintModel } from "../../core/print-model";
 import { copy } from "../content/copy";
+
+const LONG_TOKEN = /\S{25,}/;
+
+function cellClass(cell: PrintCell): string | undefined {
+  const classes = [cell.manual ? "paper-cell-manual" : "", LONG_TOKEN.test(cell.text) ? "paper-cell-long" : ""].filter(Boolean);
+  return classes.length > 0 ? classes.join(" ") : undefined;
+}
 
 export function PrintPreview({ model }: { model: PrintModel }): ReactNode {
   return (
@@ -34,7 +41,7 @@ export function PrintPreview({ model }: { model: PrintModel }): ReactNode {
               {section.rows.map((row, rowIndex) => (
                 <tr key={rowIndex} className={row.blank ? "paper-row-blank" : undefined}>
                   {row.cells.map((cell, cellIndex) => (
-                    <td key={cellIndex} className={cell.manual ? "paper-cell-manual" : undefined}>
+                    <td key={cellIndex} className={cellClass(cell)}>
                       {cell.text}
                     </td>
                   ))}
