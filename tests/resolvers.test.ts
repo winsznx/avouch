@@ -56,6 +56,8 @@ vi.mock("@forge/kvs", () => {
 });
 
 vi.mock("@forge/api", () => ({
+  NeedsAuthenticationError: class NeedsAuthenticationError extends Error {},
+  isForgePlatformError: () => false,
   default: { asUser: () => ({}), asApp: () => ({}) },
   route: () => ({ value: "" }),
   webTrigger: { getUrl: async () => "https://verify.example/x1/abc" },

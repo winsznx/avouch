@@ -1,3 +1,5 @@
+import { NeedsAuthenticationError, isForgePlatformError } from "@forge/api";
+
 import { computeDays } from "../core/days";
 import { weekCount } from "../core/dates";
 import { asRecord, asString } from "../core/parse";
@@ -153,4 +155,9 @@ function fail(message: string): never {
 
 export function nowIso(): string {
   return new Date().toISOString();
+}
+
+export function mustPropagate(error: unknown): boolean {
+  if (error instanceof NeedsAuthenticationError) return true;
+  return error instanceof Error && isForgePlatformError(error);
 }

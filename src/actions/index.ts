@@ -5,7 +5,7 @@ import { latestVersions } from "../core/metrics";
 import { asRecord, asString } from "../core/parse";
 import type { Placement, Proposal, Week } from "../core/types";
 import * as store from "../storage/repos";
-import { type Caller, daysOf, nowIso, weeksOf } from "../resolvers/context";
+import { type Caller, daysOf, mustPropagate, nowIso, weeksOf } from "../resolvers/context";
 import { exclusionsOf, gather } from "../resolvers/week";
 
 type ActionResult = Record<string, unknown>;
@@ -51,6 +51,7 @@ async function withCaller(
   try {
     return await work(caller);
   } catch (error) {
+    if (mustPropagate(error)) throw error;
     console.error(`action ${name} failed`, error);
     return { error: "Avouch couldn't read the logbook just now." };
   }

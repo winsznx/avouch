@@ -5,7 +5,7 @@ import type { ApiName, ApiReq, ApiRes } from "../shared/api";
 import { listSpaces } from "../integrations/confluence";
 import { listProjects, searchUsers } from "../integrations/jira";
 import { addVisit, exportCsv, getCohort, getCoverage, getPrintableWeeks, getTerm, saveObjectives } from "./cohort";
-import { type Caller, UserError, callerFrom, requireId } from "./context";
+import { type Caller, UserError, callerFrom, mustPropagate, requireId } from "./context";
 import {
   buildOwnWeek,
   createPracticeItems,
@@ -134,7 +134,7 @@ function register<K extends ApiName>(name: K): void {
     try {
       return await handler(caller, payload as ApiReq<K>);
     } catch (error) {
-      if (error instanceof UserError) throw error;
+      if (error instanceof UserError || mustPropagate(error)) throw error;
       console.error(`Resolver ${name} failed`, error);
       throw new Error("Couldn't load this. Try again.");
     }

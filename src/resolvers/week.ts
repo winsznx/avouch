@@ -12,6 +12,7 @@ import {
   UserError,
   daysOf,
   getTemplate,
+  mustPropagate,
   nowIso,
   placementFor,
   requireDate,
@@ -40,11 +41,13 @@ export async function gather(caller: Caller, placement: Placement, weekStart: st
   const sourceErrors: EvidenceSource[] = [];
   const [jira, confluence] = await Promise.all([
     gatherJira(caller.accountId, caller.siteUrl, from, to).catch((error: unknown) => {
+      if (mustPropagate(error)) throw error;
       console.error("Jira gather failed", error);
       sourceErrors.push("jira");
       return [];
     }),
     gatherConfluence(caller.accountId, caller.siteUrl, from, to).catch((error: unknown) => {
+      if (mustPropagate(error)) throw error;
       console.error("Confluence gather failed", error);
       sourceErrors.push("confluence");
       return [];
