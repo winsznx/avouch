@@ -1,0 +1,311 @@
+modules:
+  global:fullPage:
+    - key: avouch-page
+      title: Avouch
+      routePrefix: avouch
+      resource: main
+      resolver:
+        function: resolver
+  jira:issuePanel:
+    - key: avouch-review-panel
+      title: Avouch
+      icon: resource:main;icon.svg
+      resource: main
+      resolver:
+        function: resolver
+  rovo:agent:
+    - key: avouch-assistant
+      name: Avouch logbook assistant
+      description: Drafts and checks your weekly logbook from the Jira and Confluence
+        work you did, and answers supervisors from submitted weeks.
+      prompt: |
+        You are the Avouch logbook assistant. Avouch writes a trainee's weekly logbook from their real Jira and Confluence history, and a workplace supervisor signs it.
+        Follow the logbook-week skill for every request.
+        Always start a trainee request by calling get-week-lines. Use only facts from the actions' results.
+        Never write a day with no evidence. For a blank day reply exactly "Nothing is recorded for <day>. I can't write that day for you." with the day's name, then suggest adding offline work by hand in Avouch.
+        Rewordings and new lines go through propose-lines and wait in the week editor for the trainee to accept. You never submit, sign, exclude or delete.
+        Supervisors and coordinators get answers from submitted and signed weeks only, through get-trainee-day and list-unlogged. Never describe drafts.
+        Keep answers short and plain.
+      conversationStarters:
+        - Draft my week
+        - What did I forget this week?
+        - Reword this line in my own voice
+        - What did my trainee do on Wednesday?
+        - Who hasn't logged this week?
+      actions:
+        - get-week-evidence
+        - get-week-lines
+        - find-missing
+        - propose-lines
+        - get-trainee-day
+        - list-unlogged
+      skills:
+        - logbook-week
+  rovo:skill:
+    - key: logbook-week
+      name: logbook-week
+      description: Draft, check and reword a trainee's weekly logbook using only the
+        evidence Jira and Confluence recorded for that week.
+      source:
+        dir: skills/logbook-week
+      dependencies:
+        tools:
+          - get-week-evidence
+          - get-week-lines
+          - find-missing
+          - propose-lines
+          - get-trainee-day
+          - list-unlogged
+  action:
+    - key: get-week-evidence
+      name: Get week evidence
+      function: action-week-evidence
+      actionVerb: GET
+      description: Returns the evidence (Jira and Confluence events with links and
+        times) behind each line of the caller's logbook week.
+      inputs:
+        week:
+          title: Week number
+          type: string
+          required: false
+          description: The placement week number. Leave empty for this week.
+    - key: get-week-lines
+      name: Get week lines
+      function: action-week-lines
+      actionVerb: GET
+      description: Returns the caller's logbook week with each day's type, blank days,
+        and every line with its kind and evidence.
+      inputs:
+        week:
+          title: Week number
+          type: string
+          required: false
+          description: The placement week number. Leave empty for this week.
+    - key: find-missing
+      name: Find missing work
+      function: action-find-missing
+      actionVerb: GET
+      description: Lists events recorded this week that have no logbook line yet, and
+        days with no recorded activity.
+      inputs:
+        week:
+          title: Week number
+          type: string
+          required: false
+          description: The placement week number. Leave empty for this week.
+    - key: propose-lines
+      name: Propose lines
+      function: action-propose-lines
+      actionVerb: CREATE
+      description: Stores a suggested rewording of a line, or a new line for events
+        without one, as a pending proposal the trainee accepts or rejects.
+      inputs:
+        text:
+          title: Line text
+          type: string
+          required: true
+          description: The suggested line, using only facts from its evidence.
+        lineId:
+          title: Line id
+          type: string
+          required: false
+          description: The id of the line to reword, from get-week-lines.
+        eventIds:
+          title: Event ids
+          type: string
+          required: false
+          description: Comma-separated event ids from find-missing, for a new line.
+        date:
+          title: Date
+          type: string
+          required: false
+          description: The day the line belongs to, YYYY-MM-DD.
+        week:
+          title: Week number
+          type: string
+          required: false
+          description: The placement week number. Leave empty for this week.
+    - key: get-trainee-day
+      name: Get a trainee's day
+      function: action-trainee-day
+      actionVerb: GET
+      description: For a supervisor, returns the submitted or signed logbook lines of
+        one of their trainees for one date.
+      inputs:
+        date:
+          title: Date
+          type: string
+          required: true
+          description: The date, YYYY-MM-DD.
+        trainee:
+          title: Trainee name
+          type: string
+          required: false
+          description: Part of the trainee's name.
+    - key: list-unlogged
+      name: List unlogged trainees
+      function: action-list-unlogged
+      actionVerb: GET
+      description: For a supervisor or coordinator, lists trainees who have not
+        submitted this week's logbook.
+  function:
+    - key: resolver
+      handler: resolvers/index.handler
+    - key: action-week-evidence
+      handler: actions/index.getWeekEvidence
+    - key: action-week-lines
+      handler: actions/index.getWeekLines
+    - key: action-find-missing
+      handler: actions/index.findMissing
+    - key: action-propose-lines
+      handler: actions/index.proposeLines
+    - key: action-trainee-day
+      handler: actions/index.getTraineeDay
+    - key: action-list-unlogged
+      handler: actions/index.listUnlogged
+    - key: sweep
+      handler: triggers/sweep.run
+    - key: verify-fn
+      handler: triggers/verify.run
+  scheduledTrigger:
+    - key: hourly-sweep
+      function: sweep
+      interval: hour
+  webtrigger:
+    - key: verify-page
+      function: verify-fn
+      response:
+        type: dynamic
+resources:
+  - key: main
+    path: build/app
+app:
+  id: ari:cloud:ecosystem::app/e19227aa-5b2b-4b09-9801-1908ec3bdbb7
+  runtime:
+    name: nodejs22.x
+  storage:
+    entities:
+      - name: placement
+        attributes:
+          traineeAccountId:
+            type: string
+          supervisorAccountId:
+            type: string
+          coordinatorAccountId:
+            type: string
+          kind:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - traineeAccountId
+          - supervisorAccountId
+          - coordinatorAccountId
+          - kind
+      - name: week
+        attributes:
+          placementId:
+            type: string
+          kind:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - placementId
+          - kind
+      - name: objective
+        attributes:
+          placementId:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - placementId
+      - name: visit
+        attributes:
+          placementId:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - placementId
+      - name: proposal
+        attributes:
+          weekId:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - weekId
+      - name: report
+        attributes:
+          placementId:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - placementId
+      - name: exclusion
+        attributes:
+          accountId:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - accountId
+      - name: template
+        attributes:
+          scope:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - scope
+      - name: marker
+        attributes:
+          scope:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - scope
+      - name: code
+        attributes:
+          placementId:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - placementId
+      - name: rate
+        attributes:
+          scope:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - scope
+      - name: siterole
+        attributes:
+          scope:
+            type: string
+          doc:
+            type: any
+        indexes:
+          - scope
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - search:confluence
+    - read:page:confluence
+    - read:space:confluence
+    - write:page:confluence
+    - read:confluence-content.summary
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+  content:
+    styles:
+      - unsafe-inline
