@@ -183,6 +183,14 @@ app:
   id: ari:cloud:ecosystem::app/e19227aa-5b2b-4b09-9801-1908ec3bdbb7
   runtime:
     name: nodejs22.x
+  rovo:
+    tag: logbook
+    description: Writes a trainee's weekly logbook from their real Jira and Confluence work.
+    keywords:
+      - logbook
+      - apprenticeship
+      - SIWES
+      - placement
   storage:
     entities:
       - name: placement
