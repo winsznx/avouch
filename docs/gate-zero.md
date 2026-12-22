@@ -17,7 +17,7 @@ App: `avouch`, app ID `e19227aa-5b2b-4b09-9801-1908ec3bdbb7`, Developer Space `w
 | 6. Teamwork Graph | Not run | The TWG endpoint answers "API tokens are not supported for TWG endpoint" (HTTP 401) to a REST call, so it can only be tested through `api.asUser()` inside the app. Code ships with the curated `atlassianUserInTeams` and `atlassianTeamMembers` queries and the two graph scopes | |
 | 7. Rovo agent and skill | Deployed. Echo: owner step | `rovo:agent`, six `action` modules and one `rovo:skill` validate and deploy. Every action logs the caller's `accountId` from context | |
 | 8. PDF | Built and tested offline. Download in Forge: owner step | pdf-lib renders A4, wraps every cell, passes tests for page size and page breaks. The sign flow attaches the same PDF to the review work item | |
-| 9. Scheduled trigger | Deployed. First run not yet in the logs | `scheduledTrigger` with `interval: hour` writes a `last-sweep` marker. `forge logs` was empty at 16:35 UTC | |
+| 9. Scheduled trigger | Pass | `forge logs` shows `sweep: 0 placements, 0 jobs, 367ms` at 16:55:59 UTC, once for each installation (Jira and Confluence). Each job claims its marker before running, so the second run can't send anything twice | |
 | 10. Public verification | Pass | The web trigger returns the HTML page signed out, HTTP 200 in 2.7 s, with the "No signed week has this code." verdict. `?format=json` returns JSON | 1 min |
 | 11. Real SIWES page | Owner step | Labels stay marked "not checked" in `templates/siwes.ts` until the logbook photos arrive | |
 | 12. Second install | Owner step | Production is deployed. Sharing link and second site are the owner's | |
