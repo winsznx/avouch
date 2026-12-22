@@ -72,8 +72,7 @@ function SignScreen({ view, onView }: { view: ReviewView; onView: (view: ReviewV
       <p className="summary-strip">{summaryText(view.summary)}</p>
 
       <div className="notices">
-        {view.notice ? <Notice>{view.notice}</Notice> : null}
-        {status ? <Notice tone={status.tone}>{status.text}</Notice> : null}
+        {status ? <Notice tone={status.tone}>{status.text}</Notice> : view.notice ? <Notice>{view.notice}</Notice> : null}
         {week.reopenReason ? <Notice>{copy.editor.reopenNote(week.reopenReason)}</Notice> : null}
       </div>
 
