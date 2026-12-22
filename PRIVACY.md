@@ -18,7 +18,7 @@ The public verification page answers one question for a code: whether the signed
 
 ## Deleting data
 
-Uninstalling Avouch deletes its Forge storage. Within the app, a coordinator can delete a placement and its weeks, and "Remove practice data" deletes all sample data.
+Uninstalling Avouch deletes its Forge storage. Within the app, a placement and its weeks can be deleted from Settings, and "Remove practice data" deletes all sample data.
 
 ## Contact
 
