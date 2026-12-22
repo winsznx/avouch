@@ -42,7 +42,7 @@ function SignScreen({ view, onView }: { view: ReviewView; onView: (view: ReviewV
         days: view.days,
         placement: view.placement,
         template: view.template,
-        objectives: [],
+        objectives: view.objectives,
         visitComment: null,
         verifyUrl: null,
       }),
