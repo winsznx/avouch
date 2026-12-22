@@ -610,6 +610,7 @@ small {
 .field-inline select,
 .field-inline input {
   width: auto;
+  min-width: 0;
 }
 
 .field-row {
@@ -1593,6 +1594,7 @@ button.strip-cell:hover {
 }
 
 .table-wrap {
+  position: relative;
   overflow-x: auto;
   background: var(--surface);
   border: 1px solid var(--border);
