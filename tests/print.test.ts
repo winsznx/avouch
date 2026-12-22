@@ -322,3 +322,14 @@ describe("layoutWeek edge cases", () => {
     expect(model.seal?.verifyUrl).toBeNull();
   });
 });
+
+describe("reopened weeks", () => {
+  it("prints Signed late with the reopen reason", () => {
+    // #given a week a supervisor reopened after it closed
+    const reopened = printable(SIWES_TEMPLATE, { week: week(SIWES_TEMPLATE, { reopenReason: "Trainee was in hospital" }) });
+    // #when it is laid out
+    const model = layoutWeek(reopened);
+    // #then the header carries the late note
+    expect(model.header).toContainEqual({ label: "Signed late", value: "Trainee was in hospital" });
+  });
+});

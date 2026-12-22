@@ -122,7 +122,10 @@ class WeekLayout {
     return {
       title: `${template.title} · Week ${week.weekIndex}`,
       practice: week.practice,
-      header: template.header.map((field) => ({ label: field.label, value: this.weekValue(field.bind) })),
+      header: [
+        ...template.header.map((field) => ({ label: field.label, value: this.weekValue(field.bind) })),
+        ...(week.reopenReason ? [{ label: "Signed late", value: week.reopenReason }] : []),
+      ],
       sections: template.sections.map((section) => this.section(section)),
       attestation: template.attestation,
       blocks: template.blocks.map((block) => this.block(block)),
