@@ -131,6 +131,7 @@ export interface ReviewView {
   placement: PlacementSummary;
   template: Template;
   summary: ReviewSummary;
+  objectives: Objective[];
   canSign: boolean;
   canReturn: boolean;
   canReopen: boolean;
@@ -281,6 +282,18 @@ export interface SettingsInput {
   coordinatorAccountId: string | null;
 }
 
+export interface IssuePanelView {
+  weekId: string;
+  traineeName: string;
+  weekIndex: number;
+  weekStart: string;
+  weekEnd: string;
+  status: Week["status"];
+  summaryText: string;
+  code: string | null;
+  practice: boolean;
+}
+
 export interface Ok {
   ok: true;
 }
@@ -355,6 +368,7 @@ export interface Api {
   attestReport: { req: { placementId: string }; res: ReportView };
   returnReport: { req: { placementId: string; comment: string }; res: ReportView };
 
+  getIssuePanel: { req: { issueKey: string }; res: IssuePanelView | null };
   verifyCode: { req: { code: string }; res: VerifyResult };
   getVerifyUrl: { req: Record<string, never>; res: { url: string | null } };
 

@@ -82,6 +82,7 @@ export const placements = repo<Placement>("placement", (doc) => ({
 export const weeks = repo<Week>("week", (doc) => ({
   placementId: doc.placementId,
   kind: doc.practice ? "practice" : "real",
+  reviewIssueKey: doc.reviewIssueKey ?? "none",
 }));
 
 export const objectives = repo<Objective>("objective", (doc) => ({ placementId: doc.placementId }));
@@ -97,7 +98,7 @@ export const siteRoles = repo<SiteRoles>("siterole", () => ({ scope: "site" }));
 
 export const ENTITY_INDEXES: Record<string, string[]> = {
   placement: ["traineeAccountId", "supervisorAccountId", "coordinatorAccountId", "kind"],
-  week: ["placementId", "kind"],
+  week: ["placementId", "kind", "reviewIssueKey"],
   objective: ["placementId"],
   visit: ["placementId"],
   proposal: ["weekId"],

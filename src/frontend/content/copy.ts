@@ -580,5 +580,11 @@ export const copy = {
   },
   weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const,
   weekdaysLong: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const,
+  panel: {
+    none: "No Avouch week is linked to this work item.",
+    week: (index: number, trainee: string) => `Week ${index} for ${trainee}`,
+    code: (code: string) => `Verification code ${code}`,
+    open: "Open Avouch from the Apps menu to read or sign this week.",
+  },
   roles: { trainee: "Trainee", supervisor: "Workplace supervisor", coordinator: "Coordinator" },
 } as const;

@@ -208,11 +208,14 @@ app:
             type: string
           kind:
             type: string
+          reviewIssueKey:
+            type: string
           doc:
             type: any
         indexes:
           - placementId
           - kind
+          - reviewIssueKey
       - name: objective
         attributes:
           placementId:

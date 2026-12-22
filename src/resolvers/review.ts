@@ -1,13 +1,13 @@
 import { webTrigger } from "@forge/api";
 
 import { shortDate } from "../core/dates";
-import { latestVersions, reviewSummary } from "../core/metrics";
+import { latestVersions, reviewSummary, summaryText } from "../core/metrics";
 import { layoutWeek } from "../core/print";
 import { signWeek as sealWeek } from "../core/signoff";
 import { assertAction } from "../core/status";
 import { modelToStorageHtml } from "../core/storage-html";
 import type { Placement, Role, Week } from "../core/types";
-import type { InboxRow, InboxView, PrintableWeek, ReviewView } from "../shared/api";
+import type { InboxRow, InboxView, IssuePanelView, PrintableWeek, ReviewView } from "../shared/api";
 import { createPageAsApp, updatePageAsApp } from "../integrations/confluence";
 import { assignAsApp, attachPdfAsApp, commentAsApp, moveToDoneAsApp } from "../integrations/jira";
 import { renderWeekPdf } from "../pdf/render";
@@ -18,6 +18,7 @@ import {
   daysOf,
   getTemplate,
   loadPlacement,
+  rolesOn,
   nowIso,
   requireText,
   summarise,
@@ -58,12 +59,17 @@ export async function printable(week: Week, placement: Placement, verifyUrl: str
 async function reviewView(week: Week, placement: Placement, role: Role, notice: string | null = null): Promise<ReviewView> {
   const days = daysOf(week, placement);
   const isSupervisor = role === "supervisor";
+  const [template, objectiveRows] = await Promise.all([
+    getTemplate(week.templateId, week.templateVersion),
+    store.objectives.listBy("placementId", placement.id),
+  ]);
   return {
     week,
     days,
     placement: summarise(placement),
-    template: await getTemplate(week.templateId, week.templateVersion),
+    template,
     summary: reviewSummary(week.lines, days),
+    objectives: objectiveRows.map((row) => row.doc),
     canSign: isSupervisor && week.status === "submitted",
     canReturn: isSupervisor && week.status === "submitted",
     canReopen: isSupervisor && week.status === "closed",
@@ -241,4 +247,24 @@ export async function reopenWeek(caller: Caller, id: string, reason: unknown): P
 export async function printableWeek(caller: Caller, id: string): Promise<PrintableWeek> {
   const { week, placement } = await weekFor(caller, id, ["trainee", "supervisor", "coordinator"]);
   return printable(week, placement, week.code ? await verifyBaseUrl() : null);
+}
+
+export async function getIssuePanel(caller: Caller, issueKey: string): Promise<IssuePanelView | null> {
+  const rows = await store.weeks.listBy("reviewIssueKey", issueKey);
+  const latest = rows.map((row) => row.doc).sort((a, b) => b.version - a.version)[0];
+  if (!latest) return null;
+  const placement = await loadPlacement(latest.placementId);
+  if (rolesOn(placement, caller.accountId).length === 0) return null;
+  const days = daysOf(latest, placement);
+  return {
+    weekId: latest.id,
+    traineeName: placement.traineeName,
+    weekIndex: latest.weekIndex,
+    weekStart: latest.weekStart,
+    weekEnd: latest.weekEnd,
+    status: latest.status,
+    summaryText: summaryText(reviewSummary(latest.lines, days)),
+    code: latest.code,
+    practice: placement.practice,
+  };
 }

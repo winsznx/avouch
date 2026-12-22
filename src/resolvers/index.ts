@@ -22,7 +22,7 @@ import {
   suggestSupervisor,
 } from "./placement";
 import { attestReport, getReport, returnReport, saveReport, submitReport } from "./report";
-import { getInbox, getReviewWeek, printableWeek, reopenWeek, returnWeek, signWeek, verifyBaseUrl } from "./review";
+import { getInbox, getIssuePanel, getReviewWeek, printableWeek, reopenWeek, returnWeek, signWeek, verifyBaseUrl } from "./review";
 import { duplicateTemplate, listTemplates, saveTemplate } from "./templates";
 import { verifyCode } from "./verify";
 import {
@@ -109,6 +109,7 @@ const handlers: Handlers = {
   attestReport: (caller, req) => attestReport(caller, requireId(req.placementId)),
   returnReport: (caller, req) => returnReport(caller, requireId(req.placementId), req.comment),
 
+  getIssuePanel: (caller, req) => getIssuePanel(caller, requireId(req.issueKey)),
   verifyCode: (caller, req) => verifyCode(req.code, caller.accountId),
   getVerifyUrl: async () => ({ url: await verifyBaseUrl() }),
 
