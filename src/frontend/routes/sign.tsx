@@ -192,7 +192,12 @@ function LineEvidence({ line, view }: { line: Line; view: ReviewView }): ReactNo
         <ul className="evidence-list">
           {line.evidence.map((ref) => (
             <li key={ref.id}>
-              <EvidenceRefLabel evidence={ref} timeZone={placement.timeZone} practice={placement.practice} />
+              <EvidenceRefLabel
+                evidence={ref}
+                timeZone={placement.timeZone}
+                practice={placement.practice}
+                outOfReach={view.outOfReach.includes(ref.id)}
+              />
               <span className="muted">
                 {dateTime(ref.at, placement.timeZone)}. {copy.review.author(placement.traineeName)}.
               </span>

@@ -1,11 +1,22 @@
 import { zonedDate } from "./dates";
-import type { EvidenceEvent, EvidenceRef, Exclusions, Feed, Line } from "./types";
+import type { EvidenceEvent, EvidenceRef, EvidenceSource, Exclusions, Feed, Line } from "./types";
 
 export type ExclusionReason = "project" | "space" | "item" | "event";
 
 export interface ExclusionResult {
   included: EvidenceEvent[];
   excluded: { event: EvidenceEvent; by: ExclusionReason }[];
+}
+
+export interface SourceObject {
+  source: EvidenceSource;
+  key: string;
+}
+
+export function sourceObjectOf(ref: Pick<EvidenceRef, "id">): SourceObject | null {
+  const [source, key] = ref.id.split(":");
+  if (!key || (source !== "jira" && source !== "confluence")) return null;
+  return { source, key };
 }
 
 export function eventId(

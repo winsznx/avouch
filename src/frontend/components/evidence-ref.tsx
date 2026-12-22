@@ -9,12 +9,21 @@ export function EvidenceRefLabel({
   evidence,
   timeZone,
   practice,
+  outOfReach = false,
 }: {
   evidence: EvidenceRef;
   timeZone: string;
   practice: boolean;
+  outOfReach?: boolean;
 }): ReactNode {
   const label = evidenceLabel(evidence, timeZone);
+  if (outOfReach) {
+    return (
+      <span className="evidence-ref">
+        {label} <span className="muted">{copy.review.outOfReach(evidence.source)}</span>
+      </span>
+    );
+  }
   if (practice) {
     return (
       <span className="evidence-ref">

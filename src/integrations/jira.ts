@@ -57,6 +57,16 @@ export async function siteBaseUrl(): Promise<string> {
   return (asString(body.baseUrl) ?? "").replace(/\/$/, "");
 }
 
+export async function userCanOpenIssue(key: string): Promise<boolean> {
+  try {
+    await json(api.asUser(), route`/rest/api/3/issue/${key}?fields=none`);
+    return true;
+  } catch (error) {
+    if (error instanceof SourceError && (error.status === 403 || error.status === 404)) return false;
+    throw error;
+  }
+}
+
 export async function displayNameOf(accountId: string): Promise<string> {
   try {
     const body = asRecord(await json(api.asApp(), route`/rest/api/3/user?accountId=${accountId}`));
@@ -67,7 +77,7 @@ export async function displayNameOf(accountId: string): Promise<string> {
   }
 }
 
-async function mapLimited<T, R>(items: T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
+export async function mapLimited<T, R>(items: T[], limit: number, task: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array<R>(items.length);
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {

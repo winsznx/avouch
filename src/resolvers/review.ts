@@ -1,6 +1,7 @@
 import { webTrigger } from "@forge/api";
 
 import { shortDate } from "../core/dates";
+import { type SourceObject, sourceObjectOf } from "../core/evidence";
 import { latestVersions, reviewSummary, summaryText } from "../core/metrics";
 import { layoutWeek } from "../core/print";
 import { signWeek as sealWeek } from "../core/signoff";
@@ -8,8 +9,15 @@ import { assertAction } from "../core/status";
 import { modelToStorageHtml } from "../core/storage-html";
 import type { Placement, Role, Week } from "../core/types";
 import type { InboxRow, InboxView, IssuePanelView, PrintableWeek, ReviewView } from "../shared/api";
-import { createPageAsApp, updatePageAsApp } from "../integrations/confluence";
-import { assignAsApp, attachPdfAsApp, commentAsApp, moveToDoneAsApp } from "../integrations/jira";
+import { createPageAsApp, updatePageAsApp, userCanOpenPage } from "../integrations/confluence";
+import {
+  assignAsApp,
+  attachPdfAsApp,
+  commentAsApp,
+  mapLimited,
+  moveToDoneAsApp,
+  userCanOpenIssue,
+} from "../integrations/jira";
 import { renderWeekPdf } from "../pdf/render";
 import * as store from "../storage/repos";
 import {
@@ -18,6 +26,7 @@ import {
   daysOf,
   getTemplate,
   loadPlacement,
+  mustPropagate,
   rolesOn,
   nowIso,
   requireText,
@@ -56,12 +65,44 @@ export async function printable(week: Week, placement: Placement, verifyUrl: str
   };
 }
 
+const REACH_CHECK_LIMIT = 40;
+
+async function callerCanOpen(object: SourceObject): Promise<boolean> {
+  try {
+    return object.source === "jira" ? await userCanOpenIssue(object.key) : await userCanOpenPage(object.key);
+  } catch (error) {
+    if (mustPropagate(error)) throw error;
+    console.error(`Access check failed for ${object.source} ${object.key}`, error);
+    return true;
+  }
+}
+
+async function evidenceOutOfReach(week: Week, placement: Placement, role: Role): Promise<string[]> {
+  if (role === "trainee" || placement.practice) return [];
+  const refs = week.lines.flatMap((line) => line.evidence);
+  const objects = new Map<string, SourceObject>();
+  for (const ref of refs) {
+    const object = sourceObjectOf(ref);
+    if (object) objects.set(`${object.source}:${object.key}`, object);
+  }
+  const checked = [...objects.entries()].slice(0, REACH_CHECK_LIMIT);
+  const reachable = await mapLimited(checked, 6, async ([, object]) => callerCanOpen(object));
+  const blocked = new Set(checked.filter((_, index) => reachable[index] === false).map(([id]) => id));
+  return refs
+    .filter((ref) => {
+      const object = sourceObjectOf(ref);
+      return object !== null && blocked.has(`${object.source}:${object.key}`);
+    })
+    .map((ref) => ref.id);
+}
+
 async function reviewView(week: Week, placement: Placement, role: Role, notice: string | null = null): Promise<ReviewView> {
   const days = daysOf(week, placement);
   const isSupervisor = role === "supervisor";
-  const [template, objectiveRows] = await Promise.all([
+  const [template, objectiveRows, outOfReach] = await Promise.all([
     getTemplate(week.templateId, week.templateVersion),
     store.objectives.listBy("placementId", placement.id),
+    evidenceOutOfReach(week, placement, role),
   ]);
   return {
     week,
@@ -74,6 +115,7 @@ async function reviewView(week: Week, placement: Placement, role: Role, notice: 
     canReturn: isSupervisor && week.status === "submitted",
     canReopen: isSupervisor && week.status === "closed",
     notice,
+    outOfReach,
   };
 }
 

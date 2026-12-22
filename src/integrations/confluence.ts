@@ -33,6 +33,16 @@ export async function gatherConfluence(accountId: string, siteUrl: string, from:
   return events;
 }
 
+export async function userCanOpenPage(id: string): Promise<boolean> {
+  try {
+    await json(api.asUser(), route`/wiki/api/v2/pages/${id}`);
+    return true;
+  } catch (error) {
+    if (error instanceof SourceError && (error.status === 403 || error.status === 404)) return false;
+    throw error;
+  }
+}
+
 export async function listSpaces(): Promise<PickerOption[]> {
   const body = asRecord(await json(api.asUser(), route`/wiki/api/v2/spaces?limit=100&type=global`));
   return asArray(body.results)

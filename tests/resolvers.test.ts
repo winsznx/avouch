@@ -20,7 +20,7 @@ const memory = vi.hoisted(() => {
   return { tables, table };
 });
 
-const fakes = vi.hoisted(() => ({ jiraEvents: [] as EvidenceEvent[] }));
+const fakes = vi.hoisted(() => ({ jiraEvents: [] as EvidenceEvent[], hiddenIssues: new Set<string>() }));
 
 vi.mock("@forge/kvs", () => {
   const entity = (name: string): unknown => ({
@@ -66,6 +66,8 @@ vi.mock("@forge/api", () => ({
 vi.mock("../src/integrations/jira", () => ({
   SourceError: class SourceError extends Error {},
   gatherJira: async () => fakes.jiraEvents,
+  userCanOpenIssue: async (key: string) => !fakes.hiddenIssues.has(key),
+  mapLimited: async <T, R>(items: T[], _limit: number, task: (item: T) => Promise<R>) => Promise.all(items.map(task)),
   siteBaseUrl: async () => "https://example.atlassian.net",
   myself: async () => ({ accountId: "acc-trainee", displayName: "Ada Trainee", timeZone: "Africa/Lagos" }),
   displayNameOf: async (id: string) => (id === "acc-super" ? "Ngozi Supervisor" : "Ada Trainee"),
@@ -83,6 +85,7 @@ vi.mock("../src/integrations/jira", () => ({
 
 vi.mock("../src/integrations/confluence", () => ({
   gatherConfluence: async () => [],
+  userCanOpenPage: async () => true,
   confluenceAvailable: async () => false,
   listSpaces: async () => [],
   createPageAsApp: async () => "page-1",
@@ -130,6 +133,7 @@ function storageText(): string {
 
 beforeEach(() => {
   memory.tables.clear();
+  fakes.hiddenIssues.clear();
   const date = thisMonday();
   fakes.jiraEvents = [
     jiraEvent("jira:HR-4:comment:1", "HR-4", "Salary review for Bola", lagosTime(date, 10)),
@@ -204,6 +208,34 @@ describe("resolvers end to end on in-memory storage", () => {
     expect(result.chainIntact).toBe(true);
     expect(JSON.stringify(result)).not.toContain("Checkout form validation");
     await expect(signWeek(SUPERVISOR, weekId, "")).rejects.toThrow(/Already signed by Ngozi Supervisor/);
+  });
+
+  it("tells a supervisor which evidence they can't open in Jira", async () => {
+    // #given a submitted week whose AV project the supervisor can't browse
+    const placementId = await startRealPlacement();
+    const { weekId } = await buildWeek(TRAINEE, placementId, 1);
+    await submitWeek(TRAINEE, weekId);
+    fakes.hiddenIssues.add("AV-12");
+    // #when the supervisor opens the week
+    const review = await getReviewWeek(SUPERVISOR, weekId);
+    // #then the AV-12 evidence is marked out of reach and still keeps its stored title
+    const refs = review.week.lines.flatMap((line) => line.evidence);
+    expect({
+      outOfReach: review.outOfReach,
+      titles: refs.filter((ref) => review.outOfReach.includes(ref.id)).map((ref) => ref.title),
+    }).toEqual({ outOfReach: ["jira:AV-12:comment:2"], titles: ["AV-12 commented"] });
+  });
+
+  it("doesn't check access for the trainee's own view", async () => {
+    // #given the same week with AV-12 hidden
+    const placementId = await startRealPlacement();
+    const { weekId } = await buildWeek(TRAINEE, placementId, 1);
+    await submitWeek(TRAINEE, weekId);
+    fakes.hiddenIssues.add("AV-12");
+    // #when the trainee opens it
+    const review = await getReviewWeek(TRAINEE, weekId);
+    // #then nothing is marked
+    expect(review.outOfReach).toEqual([]);
   });
 
   it("keeps a supervisor out of an unsubmitted draft", async () => {

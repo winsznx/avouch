@@ -1,5 +1,5 @@
 import type { ThisWeekAction, VerifyVerdict, WeekLabel } from "../../shared/api";
-import type { DayType, Feed, LineKind, OffDayType, ReportStatus, WeekStatus } from "../../core/types";
+import type { DayType, EvidenceSource, Feed, LineKind, OffDayType, ReportStatus, WeekStatus } from "../../core/types";
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -337,6 +337,10 @@ export const copy = {
     author: (name: string): string => `Recorded by ${name}`,
     original: "Original text",
     manualNothing: "Nothing in Jira or Confluence backs this line. The trainee added it.",
+    outOfReach: (source: EvidenceSource): string =>
+      source === "confluence"
+        ? "You don't have access to this page in Confluence."
+        : "You don't have access to this item in Jira.",
     comment: "Supervisor comment",
     commentHelp: "Printed in the form's supervisor comment field.",
     sign: "Sign week",

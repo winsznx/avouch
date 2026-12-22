@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { weekRangeUtc, zonedDate } from "../src/core/dates";
 import { computeDays } from "../src/core/days";
-import { applyExclusions, emptyExclusions, mergeLines, reconcile, toLines } from "../src/core/evidence";
+import { applyExclusions, emptyExclusions, mergeLines, reconcile, sourceObjectOf, toLines } from "../src/core/evidence";
 import {
   changelogEvents,
   commentEvents,
@@ -204,5 +204,16 @@ describe("evidence engine", () => {
     );
     expect(holiday[0]?.type).toBe("holiday");
     expect(days).toHaveLength(5);
+  });
+});
+
+describe("sourceObjectOf", () => {
+  it("reads the Jira issue key and the Confluence page id from an event id", () => {
+    expect([
+      sourceObjectOf({ id: "jira:MOBL-58:comment:10031" }),
+      sourceObjectOf({ id: "confluence:3440641:edited:2" }),
+      sourceObjectOf({ id: "graph:x:y:z" }),
+      sourceObjectOf({ id: "manual" }),
+    ]).toEqual([{ source: "jira", key: "MOBL-58" }, { source: "confluence", key: "3440641" }, null, null]);
   });
 });

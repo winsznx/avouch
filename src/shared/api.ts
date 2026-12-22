@@ -136,6 +136,7 @@ export interface ReviewView {
   canReturn: boolean;
   canReopen: boolean;
   notice: string | null;
+  outOfReach: string[];
 }
 
 export interface InboxRow {
