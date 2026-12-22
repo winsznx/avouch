@@ -52,6 +52,11 @@ export async function myself(): Promise<Myself> {
   };
 }
 
+export async function siteBaseUrl(): Promise<string> {
+  const body = asRecord(await json(api.asUser(), route`/rest/api/3/serverInfo`));
+  return (asString(body.baseUrl) ?? "").replace(/\/$/, "");
+}
+
 export async function displayNameOf(accountId: string): Promise<string> {
   try {
     const body = asRecord(await json(api.asApp(), route`/rest/api/3/user?accountId=${accountId}`));

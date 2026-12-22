@@ -64,6 +64,7 @@ vi.mock("@forge/api", () => ({
 vi.mock("../src/integrations/jira", () => ({
   SourceError: class SourceError extends Error {},
   gatherJira: async () => fakes.jiraEvents,
+  siteBaseUrl: async () => "https://example.atlassian.net",
   myself: async () => ({ accountId: "acc-trainee", displayName: "Ada Trainee", timeZone: "Africa/Lagos" }),
   displayNameOf: async (id: string) => (id === "acc-super" ? "Ngozi Supervisor" : "Ada Trainee"),
   isSiteAdmin: async () => false,

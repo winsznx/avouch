@@ -5,7 +5,7 @@ import { amendmentDeadline, assertAction, isEditable } from "../core/status";
 import type { EvidenceEvent, EvidenceSource, Exclusions, Feed, Line, OffDayType, Placement, Role, Week } from "../core/types";
 import type { EvidenceView, WeekView } from "../shared/api";
 import { gatherConfluence } from "../integrations/confluence";
-import { assignAsApp, commentAsApp, createIssueAsApp, gatherJira } from "../integrations/jira";
+import { assignAsApp, commentAsApp, createIssueAsApp, gatherJira, siteBaseUrl } from "../integrations/jira";
 import * as store from "../storage/repos";
 import {
   type Caller,
@@ -35,6 +35,7 @@ export interface Gathered {
 
 export async function gather(caller: Caller, placement: Placement, weekStart: string): Promise<Gathered> {
   const started = Date.now();
+  if (!caller.siteUrl) caller = { ...caller, siteUrl: await siteBaseUrl() };
   const { from, to } = weekRangeUtc(weekStart, placement.timeZone);
   const sourceErrors: EvidenceSource[] = [];
   const [jira, confluence] = await Promise.all([
